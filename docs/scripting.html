@@ -43,7 +43,7 @@
         <span>AtomHax Scripting API v2.0</span>
       </div>
       <h1 class="docs-hero-title">Client Scripting &amp; Extensibility API</h1>
-      <p class="docs-hero-sub">Build native ClickGUI modules with persistent settings, inject code dynamically into the gameframe or shell, draw directly onto the pitch canvas, create draggable glass HUDs, and react to live match telemetry.</p>
+      <p class="docs-hero-sub">Build native ClickGUI modules with persistent settings, run game-only code injection from imported scripts, read/write/move sandboxed script data files safely, draw directly onto the pitch canvas, and react to live match telemetry.</p>
     </header>
 
     <div class="docs-layout">
@@ -55,7 +55,7 @@
           <a class="docs-toc-link" href="#anatomy">Script Anatomy</a>
           <a class="docs-toc-link" href="#contexts">Execution Contexts</a>
           <a class="docs-toc-link" href="#gui-modules">ClickGUI Modules</a>
-          <a class="docs-toc-link" href="#code-injection">Code Injection API</a>
+          <a class="docs-toc-link" href="#code-injection">Game Code Injection &amp; Sandboxed Files</a>
           <a class="docs-toc-link" href="#canvas-hud">Canvas, HUD &amp; UI</a>
           <a class="docs-toc-link" href="#electron-api">Desktop Client API</a>
           <a class="docs-toc-link" href="#telemetry-state">Match Telemetry State</a>
@@ -180,8 +180,8 @@
                 <tr>
                   <td><strong>Top Shell (<code>@noframes true</code>)</strong></td>
                   <td>Main Electron window</td>
-                  <td><code>window.AtomHax</code>, <code>window.electronAPI</code>, Built-in Mods API, Script Manager, Dynamic Code Injector</td>
-                  <td>Cross-frame orchestrators, custom injectors, global ClickGUI modules, external integrations</td>
+                  <td><code>window.AtomHax</code>, <code>window.electronAPI</code>, Built-in Mods API, Game-Only Injector, Sandboxed Script FS</td>
+                  <td>Global ClickGUI modules, cross-frame coordinators, Discord RPC integrations</td>
                 </tr>
               </tbody>
             </table>
@@ -272,35 +272,80 @@
           </div>
         </section>
 
-        <!-- 3.6. Code Injection API -->
+        <!-- 3.6. Game-Only Code Injection & Sandboxed File System -->
         <section class="docs-section" id="code-injection">
-          <div class="docs-section-badge">Extensibility &middot; Unlimited Runtime</div>
-          <h2 class="docs-h2">Dynamic Code Injection &middot; <code>AtomHax.inject()</code></h2>
+          <div class="docs-section-badge">Security &middot; Hardened Sandbox</div>
+          <h2 class="docs-h2">Game Code Injection &amp; Sandboxed Files</h2>
           <p class="docs-text">
-            Need to load external logic, hot-patch behavior, or build your own plugin loader? <code>AtomHax.inject(code, options?)</code> executes arbitrary JavaScript cleanly inside the <strong>gameframe</strong>, the top-level <strong>shell</strong>, or <strong>both</strong> &mdash; bypassing cross-origin iframe boundaries via Electron's main process and letting the AtomHax scripting API manage it immediately. You can also use the built-in <strong>Inject Code</strong> panel inside the ClickGUI's <strong>Scripts</strong> tab.
+            Imported <code>.js</code> scripts can inject dynamic code strictly into the isolated HaxBall <strong>gameframe</strong> via <code>AtomHax.inject(code)</code> (zero Node.js, zero Electron IPC, zero host OS access), and can store, read, move, and delete their own data files inside a strictly isolated per-script sandbox via <code>AtomHax.fs(namespace)</code>.
           </p>
+          <div class="docs-callout note">
+            <strong>Security Sandbox Guarantees:</strong>
+            <code>AtomHax.inject()</code> is strictly locked to the gameframe and can never execute inside the Electron shell.
+            <code>AtomHax.fs(namespace)</code> enforces an ownership manifest, path-traversal and symlink blocking, a strict safe data extension allowlist (<code>.json</code>, <code>.txt</code>, <code>.csv</code>, <code>.log</code>, <code>.cfg</code>, <code>.ini</code>, <code>.md</code>, <code>.xml</code>, <code>.yaml</code>, <code>.yml</code>, <code>.dat</code>, <code>.hbr</code>, <code>.hbr2</code>), and quotas (2&nbsp;MB/file, 10&nbsp;MB &amp; 50 files per script). Executables and files outside a script's own sandbox can never be touched.
+          </div>
           <div class="docs-codeblock">
             <div class="docs-cb-head">
-              <span>dynamic-inject.js</span>
+              <span>inject-and-sandbox-fs.user.js</span>
               <button class="docs-cb-copy">Copy</button>
             </div>
-            <pre><span class="c-com">// 1. Inject live code directly into the gameframe (no reload needed)</span>
+            <pre><span class="c-com">// 1. Game-only code injection (runs strictly inside the HaxBall gameframe)</span>
 <span class="c-kw">await</span> window.AtomHax.<span class="c-fn">inject</span>(<span class="c-str">`
-  AtomHax.ui.toast('Injected!', 'Live code running inside the gameframe', 'ok');
+  AtomHax.ui.toast('Loaded!', 'Running safely inside the gameframe', 'ok');
   AtomHax.on('goal', ({ team }) => AtomHax.ui.toast('GOAL!', team.toUpperCase() + ' scored!'));
-`</span>, { target: <span class="c-str">'gameframe'</span> });
+`</span>);
 
-<span class="c-com">// 2. Inject AND persist as a managed script in the ClickGUI Scripts tab (shell context)</span>
-<span class="c-kw">await</span> window.AtomHax.<span class="c-fn">inject</span>(myScriptSource, {
-  target: <span class="c-str">'gameframe'</span>,
-  persist: <span class="c-kw">true</span>,
-  name: <span class="c-str">'My Dynamic Plugin'</span>
-});
+<span class="c-com">// 2. Sandboxed per-script file operations (ONLY touches files created by this script)</span>
+<span class="c-kw">const</span> fs = window.AtomHax.<span class="c-fn">fs</span>(<span class="c-str">'match-logger'</span>);
 
-<span class="c-com">// 3. Programmatically manage saved scripts from the shell</span>
-<span class="c-kw">const</span> scripts = <span class="c-kw">await</span> window.AtomHax.scripts.<span class="c-fn">list</span>();
-<span class="c-kw">await</span> window.AtomHax.scripts.<span class="c-fn">add</span>(<span class="c-str">'AutoGG'</span>, <span class="c-str">"AtomHax.on('matchEnd', () => AtomHax.chat('gg!'));"</span>);
-<span class="c-kw">await</span> window.AtomHax.scripts.<span class="c-fn">toggle</span>(scripts[<span class="c-num">0</span>].id);</pre>
+<span class="c-kw">await</span> fs.<span class="c-fn">write</span>(<span class="c-str">'stats.json'</span>, JSON.<span class="c-fn">stringify</span>({ goals: <span class="c-num">3</span>, wins: <span class="c-num">1</span> }));
+<span class="c-kw">const</span> res = <span class="c-kw">await</span> fs.<span class="c-fn">read</span>(<span class="c-str">'stats.json'</span>);       <span class="c-com">// { ok: true, content: '{"goals":3,"wins":1}' }</span>
+<span class="c-kw">await</span> fs.<span class="c-fn">move</span>(<span class="c-str">'stats.json'</span>, <span class="c-str">'archive/s1.json'</span>); <span class="c-com">// Move/rename inside own sandbox only</span>
+<span class="c-kw">const</span> list = <span class="c-kw">await</span> fs.<span class="c-fn">list</span>();                  <span class="c-com">// { ok: true, files: [{ path, size, mtime }] }</span>
+<span class="c-kw">await</span> fs.<span class="c-fn">remove</span>(<span class="c-str">'archive/s1.json'</span>);            <span class="c-com">// Delete own sandbox file</span></pre>
+          </div>
+          <div class="docs-table-wrap">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Returns</th>
+                  <th>Behavior &amp; Sandbox Boundary</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>AtomHax.inject(code)</code></td>
+                  <td><code>Promise&lt;{success, error?}&gt;</code></td>
+                  <td>Executes JS strictly inside the HaxBall gameframe (max 512&nbsp;KB). Shell execution is forbidden.</td>
+                </tr>
+                <tr>
+                  <td><code>fs.write(path, content)</code></td>
+                  <td><code>Promise&lt;{ok, path?, size?, error?}&gt;</code></td>
+                  <td>Creates/updates a safe data file inside the script's own sandbox folder and records ownership.</td>
+                </tr>
+                <tr>
+                  <td><code>fs.read(path)</code></td>
+                  <td><code>Promise&lt;{ok, content?, error?}&gt;</code></td>
+                  <td>Reads a file previously created by this script. Rejects any unowned or external path.</td>
+                </tr>
+                <tr>
+                  <td><code>fs.move(from, to)</code></td>
+                  <td><code>Promise&lt;{ok, from?, to?, error?}&gt;</code></td>
+                  <td>Moves/renames an owned file strictly within this script's own sandbox directory.</td>
+                </tr>
+                <tr>
+                  <td><code>fs.remove(path)</code></td>
+                  <td><code>Promise&lt;{ok, error?}&gt;</code></td>
+                  <td>Deletes an owned file from this script's sandbox directory.</td>
+                </tr>
+                <tr>
+                  <td><code>fs.list()</code> / <code>fs.exists(path)</code></td>
+                  <td><code>Promise&lt;{ok, files/exists}&gt;</code></td>
+                  <td>Lists or checks existence of files owned by this script namespace.</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </section>
 
@@ -411,27 +456,22 @@
                 <tr>
                   <td><code>scriptsList()</code></td>
                   <td><code>Promise&lt;NyxScript[]&gt;</code></td>
-                  <td>Returns array of installed scripts with parsed metadata <code>{id, name, content, enabled, meta}</code>.</td>
-                </tr>
-                <tr>
-                  <td><code>scriptsAdd({ name, content, enabled?, id? })</code></td>
-                  <td><code>Promise&lt;{success, script}&gt;</code></td>
-                  <td>Programmatically installs or updates a managed script in <code>scripts.json</code>.</td>
-                </tr>
-                <tr>
-                  <td><code>scriptsUpdate(id, patch)</code></td>
-                  <td><code>Promise&lt;{success, script}&gt;</code></td>
-                  <td>Updates an existing script's name, source code, or enabled flag.</td>
+                  <td>Returns array of user-imported scripts with parsed metadata <code>{id, name, content, enabled, meta}</code>.</td>
                 </tr>
                 <tr>
                   <td><code>scriptsToggle(id)</code></td>
                   <td><code>Promise&lt;{success, enabled}&gt;</code></td>
-                  <td>Enables or disables an installed extension.</td>
+                  <td>Enables or disables an imported script.</td>
                 </tr>
                 <tr>
-                  <td><code>scriptsInject({ code, target })</code></td>
+                  <td><code>scriptsInject({ code })</code></td>
                   <td><code>Promise&lt;{success, error?}&gt;</code></td>
-                  <td>Executes JS live inside <code>'gameframe'</code>, <code>'shell'</code>, or <code>'both'</code> via Electron main process.</td>
+                  <td>Executes JS strictly inside the isolated HaxBall gameframe (never the Electron shell).</td>
+                </tr>
+                <tr>
+                  <td><code>scriptFsOp(payload)</code></td>
+                  <td><code>Promise&lt;{ok, ...}&gt;</code></td>
+                  <td>Sandboxed per-script file operations (<code>write</code>, <code>read</code>, <code>move</code>, <code>remove</code>, <code>list</code>, <code>exists</code>) enforced by the main process.</td>
                 </tr>
                 <tr>
                   <td><code>reloadGameframe()</code></td>
@@ -1080,7 +1120,7 @@ window.__hb.<span class="c-fn">on</span>(<span class="c-str">'join'</span>, ({ n
       <span class="c-kw">const</span> msg = <span class="c-str">`Playing ${s.roomName || 'Match'} | Red ${s.scoreRed} - ${s.scoreBlue} Blue`</span>;
       api.<span class="c-fn">updateDiscordRPC</span>(msg);
     } <span class="c-kw">else</span> {
-      api.<span class="c-fn">updateDiscordRPC</span>(<span class="c-str">'In Lobby &bull; AtomHax v0.5.7'</span>);
+      api.<span class="c-fn">updateDiscordRPC</span>(<span class="c-str">'In Lobby &bull; AtomHax v0.5.8'</span>);
     }
   }, <span class="c-num">3000</span>);
 })();</pre>
