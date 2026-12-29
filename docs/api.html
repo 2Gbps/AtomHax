@@ -40,10 +40,10 @@
     <header class="docs-hero">
       <div class="tag-badge">
         <span class="badge-chrome">Client Extensibility</span>
-        <span>AtomHax v0.5.6 API</span>
+        <span>AtomHax Scripting API v2.0</span>
       </div>
       <h1 class="docs-hero-title">Client Scripting &amp; Extensibility API</h1>
-      <p class="docs-hero-sub">The complete technical specification for creating client extensions, custom HUD telemetry overlays, tournament referee automation, and Discord Rich Presence integrations in AtomHax.</p>
+      <p class="docs-hero-sub">Build native ClickGUI modules with persistent settings, inject code dynamically into the gameframe or shell, draw directly onto the pitch canvas, create draggable glass HUDs, and react to live match telemetry.</p>
     </header>
 
     <div class="docs-layout">
@@ -54,6 +54,9 @@
           <a class="docs-toc-link is-active" href="#overview">Overview</a>
           <a class="docs-toc-link" href="#anatomy">Script Anatomy</a>
           <a class="docs-toc-link" href="#contexts">Execution Contexts</a>
+          <a class="docs-toc-link" href="#gui-modules">ClickGUI Modules</a>
+          <a class="docs-toc-link" href="#code-injection">Code Injection API</a>
+          <a class="docs-toc-link" href="#canvas-hud">Canvas, HUD &amp; UI</a>
           <a class="docs-toc-link" href="#electron-api">Desktop Client API</a>
           <a class="docs-toc-link" href="#telemetry-state">Match Telemetry State</a>
           <a class="docs-toc-link" href="#events">Event Subscriptions</a>
@@ -136,6 +139,11 @@
                   <td>Brief description of the extension capabilities.</td>
                 </tr>
                 <tr>
+                  <td><code>@author</code> / <code>@icon</code></td>
+                  <td><code>string</code></td>
+                  <td>Optional author label and ClickGUI icon name (e.g. <code>code</code>, <code>puzzle</code>, <code>bolt</code>, <code>speed</code>, <code>activity</code>).</td>
+                </tr>
+                <tr>
                   <td><code>@noframes</code></td>
                   <td><code>boolean</code></td>
                   <td>When <code>true</code>, executes in the top-level Electron renderer shell. When omitted or <code>false</code>, executes inside the game frame with direct canvas access.</td>
@@ -166,14 +174,187 @@
                 <tr>
                   <td><strong>Gameframe (Default)</strong></td>
                   <td><code>game/game.html</code> iframe</td>
-                  <td><code>window.__hb</code>, Game DOM, Canvas, In-game Chat, Room View</td>
-                  <td>HUD overlays, match stat monitors, custom UI widgets, referee bots</td>
+                  <td><code>window.AtomHax</code> (alias <code>window.__hb</code>), Game DOM, Canvas Overlay, HUD Factory, Match Telemetry, ClickGUI Modules</td>
+                  <td>Script modules, pitch overlays, custom HUD widgets, referee bots, live automation</td>
                 </tr>
                 <tr>
                   <td><strong>Top Shell (<code>@noframes true</code>)</strong></td>
                   <td>Main Electron window</td>
-                  <td><code>window.electronAPI</code>, App Window Shell, Sidebar Controls</td>
-                  <td>Window chrome widgets, sound mixers, external integrations</td>
+                  <td><code>window.AtomHax</code>, <code>window.electronAPI</code>, Built-in Mods API, Script Manager, Dynamic Code Injector</td>
+                  <td>Cross-frame orchestrators, custom injectors, global ClickGUI modules, external integrations</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 3.5. ClickGUI Modules API -->
+        <section class="docs-section" id="gui-modules">
+          <div class="docs-section-badge">Modules &middot; Native ClickGUI</div>
+          <h2 class="docs-h2">ClickGUI Modules &middot; <code>AtomHax.modules.register()</code></h2>
+          <p class="docs-text">
+            Scripts are no longer isolated from the client UI. Any script &mdash; whether running inside the gameframe or top-level shell &mdash; can register itself as a first-class <strong>Module Card</strong> directly inside the ClickGUI <strong>Mods</strong> grid. Enabled states and every setting value are persisted automatically across restarts and synced in real time with zero page reload.
+          </p>
+          <div class="docs-codeblock">
+            <div class="docs-cb-head">
+              <span>register-module.user.js</span>
+              <button class="docs-cb-copy">Copy</button>
+            </div>
+            <pre><span class="c-kw">const</span> mod = window.AtomHax.modules.<span class="c-fn">register</span>({
+  id: <span class="c-str">'shot-radar'</span>,
+  name: <span class="c-str">'Shot Radar'</span>,
+  description: <span class="c-str">'Draws a live ball trajectory vector on the pitch.'</span>,
+  icon: <span class="c-str">'activity'</span>,
+  category: <span class="c-str">'SCRIPT'</span>,
+  version: <span class="c-str">'1.0.0'</span>,
+  author: <span class="c-str">'You'</span>,
+  defaultEnabled: <span class="c-kw">true</span>,
+  settings: [
+    { id: <span class="c-str">'length'</span>, name: <span class="c-str">'Vector Length'</span>, description: <span class="c-str">'Projection distance.'</span>, kind: <span class="c-str">'slider'</span>, min: <span class="c-num">1</span>, max: <span class="c-num">30</span>, step: <span class="c-num">1</span>, unit: <span class="c-str">'×'</span>, default: <span class="c-num">12</span> },
+    { id: <span class="c-str">'mode'</span>, name: <span class="c-str">'Line Style'</span>, kind: <span class="c-str">'select'</span>, options: [<span class="c-str">'solid'</span>, <span class="c-str">'dashed'</span>], default: <span class="c-str">'dashed'</span> },
+    { id: <span class="c-str">'showSpeed'</span>, name: <span class="c-str">'Show Velocity Tag'</span>, kind: <span class="c-str">'switch'</span>, default: <span class="c-kw">true</span> },
+    { id: <span class="c-str">'tag'</span>, name: <span class="c-str">'Custom Label'</span>, kind: <span class="c-str">'text'</span>, placeholder: <span class="c-str">'m/s'</span>, default: <span class="c-str">'km/h'</span> },
+    { id: <span class="c-str">'testToast'</span>, name: <span class="c-str">'Test Alert'</span>, kind: <span class="c-str">'button'</span>, label: <span class="c-str">'PING'</span> }
+  ],
+  <span class="c-fn">onToggle</span>(enabled) {
+    window.AtomHax.ui.<span class="c-fn">toast</span>(<span class="c-str">'Shot Radar'</span>, enabled ? <span class="c-str">'Module enabled'</span> : <span class="c-str">'Module disabled'</span>, <span class="c-str">'ok'</span>);
+  },
+  <span class="c-fn">onSettingChange</span>(key, value, allSettings) {
+    console.<span class="c-fn">log</span>(<span class="c-str">'Setting updated:'</span>, key, value, allSettings);
+  },
+  <span class="c-fn">onAction</span>(key) {
+    <span class="c-kw">if</span> (key === <span class="c-str">'testToast'</span>) window.AtomHax.ui.<span class="c-fn">toast</span>(<span class="c-str">'Shot Radar'</span>, <span class="c-str">'Action button clicked!'</span>, <span class="c-str">'info'</span>);
+  }
+});
+
+<span class="c-com">// Read live values anywhere in your loop:</span>
+<span class="c-kw">if</span> (mod.<span class="c-fn">isEnabled</span>()) {
+  <span class="c-kw">const</span> len = mod.<span class="c-fn">get</span>(<span class="c-str">'length'</span>);
+}</pre>
+          </div>
+          <div class="docs-table-wrap">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th>Setting <code>kind</code></th>
+                  <th>Extra Fields</th>
+                  <th>Rendered ClickGUI Control</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>'switch'</code></td>
+                  <td><code>default: boolean</code></td>
+                  <td>Native chrome toggle switch.</td>
+                </tr>
+                <tr>
+                  <td><code>'slider'</code></td>
+                  <td><code>min, max, step, unit?, default: number</code></td>
+                  <td>Smooth range slider with tabular live readout.</td>
+                </tr>
+                <tr>
+                  <td><code>'select'</code></td>
+                  <td><code>options: (string | { value, label })[], default</code></td>
+                  <td>Segmented button pill selector.</td>
+                </tr>
+                <tr>
+                  <td><code>'text'</code></td>
+                  <td><code>placeholder?, default: string</code></td>
+                  <td>Inline dark-glass text input (game hotkeys isolated while typing).</td>
+                </tr>
+                <tr>
+                  <td><code>'button'</code></td>
+                  <td><code>label?: string</code></td>
+                  <td>Action button that invokes <code>onAction(settingId)</code>.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 3.6. Code Injection API -->
+        <section class="docs-section" id="code-injection">
+          <div class="docs-section-badge">Extensibility &middot; Unlimited Runtime</div>
+          <h2 class="docs-h2">Dynamic Code Injection &middot; <code>AtomHax.inject()</code></h2>
+          <p class="docs-text">
+            Need to load external logic, hot-patch behavior, or build your own plugin loader? <code>AtomHax.inject(code, options?)</code> executes arbitrary JavaScript cleanly inside the <strong>gameframe</strong>, the top-level <strong>shell</strong>, or <strong>both</strong> &mdash; bypassing cross-origin iframe boundaries via Electron's main process and letting the AtomHax scripting API manage it immediately. You can also use the built-in <strong>Inject Code</strong> panel inside the ClickGUI's <strong>Scripts</strong> tab.
+          </p>
+          <div class="docs-codeblock">
+            <div class="docs-cb-head">
+              <span>dynamic-inject.js</span>
+              <button class="docs-cb-copy">Copy</button>
+            </div>
+            <pre><span class="c-com">// 1. Inject live code directly into the gameframe (no reload needed)</span>
+<span class="c-kw">await</span> window.AtomHax.<span class="c-fn">inject</span>(<span class="c-str">`
+  AtomHax.ui.toast('Injected!', 'Live code running inside the gameframe', 'ok');
+  AtomHax.on('goal', ({ team }) => AtomHax.ui.toast('GOAL!', team.toUpperCase() + ' scored!'));
+`</span>, { target: <span class="c-str">'gameframe'</span> });
+
+<span class="c-com">// 2. Inject AND persist as a managed script in the ClickGUI Scripts tab (shell context)</span>
+<span class="c-kw">await</span> window.AtomHax.<span class="c-fn">inject</span>(myScriptSource, {
+  target: <span class="c-str">'gameframe'</span>,
+  persist: <span class="c-kw">true</span>,
+  name: <span class="c-str">'My Dynamic Plugin'</span>
+});
+
+<span class="c-com">// 3. Programmatically manage saved scripts from the shell</span>
+<span class="c-kw">const</span> scripts = <span class="c-kw">await</span> window.AtomHax.scripts.<span class="c-fn">list</span>();
+<span class="c-kw">await</span> window.AtomHax.scripts.<span class="c-fn">add</span>(<span class="c-str">'AutoGG'</span>, <span class="c-str">"AtomHax.on('matchEnd', () => AtomHax.chat('gg!'));"</span>);
+<span class="c-kw">await</span> window.AtomHax.scripts.<span class="c-fn">toggle</span>(scripts[<span class="c-num">0</span>].id);</pre>
+          </div>
+        </section>
+
+        <!-- 3.7. Canvas, HUD, UI & Storage -->
+        <section class="docs-section" id="canvas-hud">
+          <div class="docs-section-badge">Visuals &middot; Overlays &amp; Storage</div>
+          <h2 class="docs-h2">Canvas Drawing, Glass HUDs, Toasts &amp; Storage</h2>
+          <p class="docs-text">
+            The v2.0 bridge ships with zero-overhead visual primitives: the canvas overlay and <code>'tick'</code> loop remain completely dormant until a script subscribes, keeping native gameplay frame times untouched.
+          </p>
+          <div class="docs-table-wrap">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th>API Method</th>
+                  <th>Returns</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>AtomHax.canvas.onDraw(fn)</code></td>
+                  <td><code>() =&gt; void</code></td>
+                  <td>Draws on a pointer-events-none overlay canvas synced to the game canvas: <code>fn(ctx, overlay, state, gameCanvas)</code>. Call the returned function to unsubscribe.</td>
+                </tr>
+                <tr>
+                  <td><code>AtomHax.hud.create(id, opts)</code></td>
+                  <td><code>HudHandle</code></td>
+                  <td>Spawns a native dark-glass HUD panel (<code>{ title, x, y, html, text, draggable, style }</code>) with <code>setHtml()</code>, <code>setText()</code>, <code>setVisible()</code>, <code>setPosition()</code>, <code>destroy()</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>AtomHax.ui.toast(title, msg, type?)</code></td>
+                  <td><code>void</code></td>
+                  <td>Shows a native glass notification toast (<code>'info' | 'ok' | 'warn' | 'err'</code>).</td>
+                </tr>
+                <tr>
+                  <td><code>AtomHax.ui.openModule(modId)</code></td>
+                  <td><code>void</code></td>
+                  <td>Opens the ClickGUI straight to your script module's settings page. Also: <code>openGui()</code>, <code>openScripts()</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>AtomHax.storage.get / set / remove</code></td>
+                  <td><code>any / boolean</code></td>
+                  <td>Namespaced JSON persistence in local storage.</td>
+                </tr>
+                <tr>
+                  <td><code>AtomHax.me() / ball() / players(team?) / dist(a, b)</code></td>
+                  <td><code>Snapshot / number</code></td>
+                  <td>Zero-boilerplate shortcuts for local player, ball state, team-filtered players, and Euclidean distance.</td>
+                </tr>
+                <tr>
+                  <td><code>AtomHax.dom.waitFor(selector, ms?)</code></td>
+                  <td><code>Promise&lt;Element&gt;</code></td>
+                  <td>MutationObserver-backed promise that resolves as soon as a game DOM element appears.</td>
                 </tr>
               </tbody>
             </table>
@@ -230,12 +411,27 @@
                 <tr>
                   <td><code>scriptsList()</code></td>
                   <td><code>Promise&lt;NyxScript[]&gt;</code></td>
-                  <td>Returns array of installed scripts with <code>{id, name, content, enabled}</code>.</td>
+                  <td>Returns array of installed scripts with parsed metadata <code>{id, name, content, enabled, meta}</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>scriptsAdd({ name, content, enabled?, id? })</code></td>
+                  <td><code>Promise&lt;{success, script}&gt;</code></td>
+                  <td>Programmatically installs or updates a managed script in <code>scripts.json</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>scriptsUpdate(id, patch)</code></td>
+                  <td><code>Promise&lt;{success, script}&gt;</code></td>
+                  <td>Updates an existing script's name, source code, or enabled flag.</td>
                 </tr>
                 <tr>
                   <td><code>scriptsToggle(id)</code></td>
                   <td><code>Promise&lt;{success, enabled}&gt;</code></td>
                   <td>Enables or disables an installed extension.</td>
+                </tr>
+                <tr>
+                  <td><code>scriptsInject({ code, target })</code></td>
+                  <td><code>Promise&lt;{success, error?}&gt;</code></td>
+                  <td>Executes JS live inside <code>'gameframe'</code>, <code>'shell'</code>, or <code>'both'</code> via Electron main process.</td>
                 </tr>
                 <tr>
                   <td><code>reloadGameframe()</code></td>
@@ -408,6 +604,11 @@
                   <td><code>{ by, player, name, admin: boolean }</code></td>
                   <td>Fired when admin rights are granted or revoked.</td>
                 </tr>
+                <tr>
+                  <td><code>'tick'</code></td>
+                  <td><code>(state, deltaMs, timestamp)</code></td>
+                  <td>rAF-synced game loop event. Lazy-started only while listeners are attached (also supports <code>once()</code> and <code>emit()</code>).</td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -503,6 +704,82 @@ window.__hb.<span class="c-fn">on</span>(<span class="c-str">'join'</span>, ({ n
         <section class="docs-section" id="examples">
           <div class="docs-section-badge">Reference &middot; Production Ready</div>
           <h2 class="docs-h2">Production Implementation Examples</h2>
+
+          <h3 class="docs-h3">Example 0: Complete ClickGUI Module + Draggable Glass HUD</h3>
+          <p class="docs-text">
+            Registers a native ClickGUI module card with live switches, sliders, and text fields, pairs it with a draggable dark-glass HUD badge, and announces goals via native AtomHax toasts:
+          </p>
+          <div class="docs-codeblock">
+            <div class="docs-cb-head">
+              <span>match-companion.user.js</span>
+              <button class="docs-cb-copy">Copy</button>
+            </div>
+            <pre><span class="c-com">// ==UserScript==</span>
+<span class="c-com">// @name         Match Companion Module</span>
+<span class="c-com">// @version      2.0.0</span>
+<span class="c-com">// @description  ClickGUI-integrated match stats HUD &amp; goal toast alerts.</span>
+<span class="c-com">// @icon         trophy</span>
+<span class="c-com">// ==/UserScript==</span>
+
+(<span class="c-kw">function</span> () {
+  <span class="c-str">'use strict'</span>;
+  <span class="c-kw">if</span> (window.__matchCompanionLoaded) <span class="c-kw">return</span>;
+  window.__matchCompanionLoaded = <span class="c-kw">true</span>;
+
+  <span class="c-kw">const</span> api = window.AtomHax;
+  <span class="c-kw">if</span> (!api) <span class="c-kw">return</span>;
+
+  <span class="c-kw">const</span> hud = api.hud.<span class="c-fn">create</span>(<span class="c-str">'match-companion'</span>, {
+    title: <span class="c-str">'Match Companion'</span>,
+    x: <span class="c-num">20</span>,
+    y: <span class="c-num">96</span>,
+    draggable: <span class="c-kw">true</span>,
+    text: <span class="c-str">'Waiting for match...'</span>
+  });
+
+  <span class="c-kw">const</span> mod = api.modules.<span class="c-fn">register</span>({
+    id: <span class="c-str">'match-companion'</span>,
+    name: <span class="c-str">'Match Companion'</span>,
+    description: <span class="c-str">'Draggable ball-distance HUD + customizable goal alerts.'</span>,
+    icon: <span class="c-str">'trophy'</span>,
+    version: <span class="c-str">'2.0.0'</span>,
+    defaultEnabled: <span class="c-kw">true</span>,
+    settings: [
+      { id: <span class="c-str">'showHud'</span>, name: <span class="c-str">'Show HUD Panel'</span>, kind: <span class="c-str">'switch'</span>, default: <span class="c-kw">true</span> },
+      { id: <span class="c-str">'goalToast'</span>, name: <span class="c-str">'Goal Notifications'</span>, kind: <span class="c-str">'switch'</span>, default: <span class="c-kw">true</span> },
+      { id: <span class="c-str">'autoGg'</span>, name: <span class="c-str">'Auto GG Message'</span>, kind: <span class="c-str">'text'</span>, placeholder: <span class="c-str">'gg wp!'</span>, default: <span class="c-str">'gg!'</span> }
+    ],
+    <span class="c-fn">onToggle</span>(enabled) {
+      hud.<span class="c-fn">setVisible</span>(enabled &amp;&amp; mod.<span class="c-fn">get</span>(<span class="c-str">'showHud'</span>));
+    },
+    <span class="c-fn">onSettingChange</span>(key, value) {
+      <span class="c-kw">if</span> (key === <span class="c-str">'showHud'</span>) hud.<span class="c-fn">setVisible</span>(mod.<span class="c-fn">isEnabled</span>() &amp;&amp; value);
+    }
+  });
+
+  api.<span class="c-fn">on</span>(<span class="c-str">'goal'</span>, ({ team }) => {
+    <span class="c-kw">if</span> (!mod.<span class="c-fn">isEnabled</span>() || !mod.<span class="c-fn">get</span>(<span class="c-str">'goalToast'</span>)) <span class="c-kw">return</span>;
+    <span class="c-kw">const</span> s = api.<span class="c-fn">state</span>();
+    api.ui.<span class="c-fn">toast</span>(<span class="c-str">`GOAL &mdash; ${team.toUpperCase()}!`</span>, <span class="c-str">`Score: Red ${s.scoreRed} - ${s.scoreBlue} Blue`</span>, <span class="c-str">'ok'</span>);
+  });
+
+  api.<span class="c-fn">on</span>(<span class="c-str">'matchEnd'</span>, () => {
+    <span class="c-kw">const</span> msg = mod.<span class="c-fn">get</span>(<span class="c-str">'autoGg'</span>);
+    <span class="c-kw">if</span> (mod.<span class="c-fn">isEnabled</span>() &amp;&amp; msg) api.<span class="c-fn">chat</span>(msg);
+  });
+
+  api.<span class="c-fn">on</span>(<span class="c-str">'tick'</span>, (snap) => {
+    <span class="c-kw">if</span> (!mod.<span class="c-fn">isEnabled</span>() || !mod.<span class="c-fn">get</span>(<span class="c-str">'showHud'</span>)) <span class="c-kw">return</span>;
+    <span class="c-kw">if</span> (!snap.ok || !snap.ball) {
+      hud.<span class="c-fn">setText</span>(<span class="c-str">'Not in active match'</span>);
+      <span class="c-kw">return</span>;
+    }
+    <span class="c-kw">const</span> me = api.<span class="c-fn">me</span>();
+    <span class="c-kw">const</span> d = me ? api.<span class="c-fn">dist</span>(me, snap.ball).<span class="c-fn">toFixed</span>(<span class="c-num">0</span>) : <span class="c-str">'--'</span>;
+    hud.<span class="c-fn">setText</span>(<span class="c-str">`Score ${snap.scoreRed}-${snap.scoreBlue} | Ball dist: ${d}px`</span>);
+  });
+})();</pre>
+          </div>
 
           <h3 class="docs-h3">Example 1: Liquid Glass Ball Speed HUD</h3>
           <p class="docs-text">
@@ -803,7 +1080,7 @@ window.__hb.<span class="c-fn">on</span>(<span class="c-str">'join'</span>, ({ n
       <span class="c-kw">const</span> msg = <span class="c-str">`Playing ${s.roomName || 'Match'} | Red ${s.scoreRed} - ${s.scoreBlue} Blue`</span>;
       api.<span class="c-fn">updateDiscordRPC</span>(msg);
     } <span class="c-kw">else</span> {
-      api.<span class="c-fn">updateDiscordRPC</span>(<span class="c-str">'In Lobby &bull; AtomHax v0.5.6'</span>);
+      api.<span class="c-fn">updateDiscordRPC</span>(<span class="c-str">'In Lobby &bull; AtomHax v0.5.7'</span>);
     }
   }, <span class="c-num">3000</span>);
 })();</pre>
