@@ -43,7 +43,7 @@
         <span>Effective October 18, 2026</span>
       </div>
       <h1 class="docs-hero-title">Privacy Information</h1>
-      <p class="docs-hero-sub">What AtomHax is, what it does not do, and every third party involved when you use the client or this website.</p>
+      <p class="docs-hero-sub">What AtomHax stores on your computer, what it never collects, and which third-party services connect when you play.</p>
     </header>
 
     <div class="docs-layout">
@@ -67,13 +67,13 @@
           <div class="docs-section-badge">1 &middot; Summary</div>
           <h2 class="docs-h2">Short Version</h2>
           <p class="docs-text">
-            AtomHax is a free, open-source desktop client. The project operates no backend, collects no analytics, requires no account, serves no ads, and sells nothing. Data that is attributable to AtomHax lives on your computer: your preferences, your imported scripts, and your browser cache.
+            AtomHax is a free desktop client with no backend server, no analytics, no accounts, and no ads. Everything AtomHax saves stays on your computer: preferences, imported scripts, per-script sandbox data, and browser cache.
           </p>
           <p class="docs-text">
-            A client without servers cannot be private on its own &mdash; the game traffic goes where the game sends it, and this page maps exactly which third parties touch data, and when.
+            Game traffic still goes straight to haxball.com and the peers in your room, and the launcher checks GitHub Releases when auto-update is on. Every external connection is listed below.
           </p>
           <div class="docs-callout note">
-            <strong>The one-line answer:</strong> AtomHax itself sends nothing to anyone, keeps everything local, and every third-party connection it does make is listed below.
+            <strong>Short answer:</strong> AtomHax keeps your settings and scripts local and never phones home to a tracking server.
           </div>
         </section>
 
@@ -81,10 +81,10 @@
           <div class="docs-section-badge">2 &middot; atomhax website</div>
           <h2 class="docs-h2">This Website</h2>
           <p class="docs-text">
-            This site is static and hosted by GitHub Pages. AtomHax sets no cookies and embeds no analytics. GitHub, as the host, processes standard web server logs (such as IP address and request metadata) for its own security and operations under GitHub's privacy statement.
+            This site is static and hosted on GitHub Pages. AtomHax sets no cookies and runs no analytics. GitHub keeps standard server logs (such as IP addresses and request headers) under GitHub's privacy policy.
           </p>
           <p class="docs-text">
-            Your browser loads two shared assets from third parties &mdash; typefaces from Google Fonts and an icon stylesheet from cdnjs &mdash; meaning those providers see the requests, and with them your IP address, whenever the site is opened.
+            Your browser loads fonts from Google Fonts and icons from cdnjs, so those providers see standard asset requests when you open the page.
           </p>
         </section>
 
@@ -92,10 +92,10 @@
           <div class="docs-section-badge">3 &middot; Desktop client</div>
           <h2 class="docs-h2">The Client</h2>
           <p class="docs-text">
-            The client's job is to load the HTML5 game from haxball.com and run it with local performance and interface enhancements. All game traffic &mdash; authentication and nicknames, room hosting, live match data over websocket relays &mdash; flows between you and haxball.com's infrastructure, or between you and the peers your game session connects you to. That traffic belongs to haxball.com's systems and is governed by haxball.com's privacy practices.
+            The client loads HaxBall from haxball.com and applies local performance and interface settings. Game traffic (nicknames, room hosting, and WebRTC/WebSocket match data) travels directly between you, haxball.com, and the other players in your room.
           </p>
           <p class="docs-text">
-            No AtomHax backend sits in that path. The client has no telemetry channel, no update-ping home, and no crash reporting to the project.
+            There is no AtomHax relay or telemetry server. When auto-update is enabled in the launcher, the client requests the public GitHub Releases API for <code>2Gbps/AtomHax</code> to check for newer builds. You can turn auto-update off in Launcher Settings.
           </p>
         </section>
 
@@ -103,15 +103,17 @@
           <div class="docs-section-badge">4 &middot; Local files</div>
           <h2 class="docs-h2">Stored on Your Computer</h2>
           <p class="docs-text">
-            The client keeps everything environment-local inside its application data folder (<code>%APPDATA%\atomhax\</code>):
+            Everything AtomHax saves lives inside <code>%APPDATA%\atomhax\</code>:
           </p>
           <ul class="docs-list">
-            <li><code>preferences.json</code> &mdash; your client settings, such as performance limits.</li>
-            <li><code>scripts.json</code> &mdash; the extensions you imported and whether each is enabled.</li>
-            <li>Browser cache and website data &mdash; the Chromium profile the client runs on, holding whatever the game's pages (haxball.com) store there, including any cookies it sets.</li>
+            <li><code>preferences.json</code>: your launcher and client settings (RAM cap, GPU backend, FPS cap, Reflex Warp, shortcuts, and Discord RPC).</li>
+            <li><code>scripts.json</code>: the <code>.js</code> scripts you imported and whether each one is turned on.</li>
+            <li><code>script-sandbox\</code>: isolated per-script data folders for files created through <code>AtomHax.fs()</code>.</li>
+            <li><code>backups\</code>: automatic snapshots of preferences and scripts saved before self-updates.</li>
+            <li>Chromium profile cache: cookies and site data stored by haxball.com.</li>
           </ul>
           <p class="docs-text">
-            Imported scripts execute locally with the client's permissions, the same as any JavaScript you run in a browser tab. Review a script's code before loading it, and treat scripts from untrusted sources the way you treat programs from untrusted sources.
+            Scripts run inside the game frame sandbox and cannot touch files outside their own sandbox folder. Even so, only import scripts from people you trust.
           </p>
         </section>
 
@@ -131,27 +133,27 @@
                 <tr>
                   <td><code>haxball.com</code></td>
                   <td>Every session</td>
-                  <td>Serves the game, accounts, nicknames, room hosting and websocket relays &mdash; under its own privacy practices. Advertising slots and an analytics beacon on its pages are its choice and are loaded by its pages.</td>
+                  <td>Serves the game, accounts, nicknames, room hosting, and match relays under its own privacy policy.</td>
                 </tr>
                 <tr>
                   <td><code>Google reCAPTCHA</code></td>
                   <td>Rooms with captcha enabled</td>
-                  <td>The game renders a real reCAPTCHA widget; the exchange needed to pass it runs between you, Google, and the room.</td>
+                  <td>The game loads a Google reCAPTCHA widget when a room requires verification.</td>
                 </tr>
                 <tr>
                   <td><code>Google Fonts &amp; cdnjs</code></td>
-                  <td>Sites that load them</td>
-                  <td>Standard asset requests from your browser, which include your IP address with each load.</td>
+                  <td>Website visits</td>
+                  <td>Standard browser asset requests for fonts and icons.</td>
                 </tr>
                 <tr>
                   <td><code>Discord</code></td>
-                  <td>Only when You enable it</td>
-                  <td>Presence broadcasting is a script capability: an integration script you install and run sends match presence data from your client to Discord.</td>
+                  <td>Only when enabled</td>
+                  <td>Sends your current room name, player count, and score over local Discord IPC when Discord Rich Presence is turned on.</td>
                 </tr>
                 <tr>
                   <td><code>GitHub</code></td>
-                  <td>Sites, releases, code</td>
-                  <td>Hosts this website, the releases, and the source repository; processes usage of those services under GitHub's privacy statement.</td>
+                  <td>Website and launcher updates</td>
+                  <td>Hosts this website and release downloads. The launcher checks <code>api.github.com/repos/2Gbps/AtomHax/releases</code> for updates unless auto-update is off.</td>
                 </tr>
               </tbody>
             </table>
@@ -162,9 +164,9 @@
           <div class="docs-section-badge">6 &middot; Control</div>
           <h2 class="docs-h2">Your Choices</h2>
           <ul class="docs-list">
-            <li>Reset the client at any time by deleting <code>%APPDATA%\atomhax\</code> while the client is closed &mdash; preferences, scripts, and cached site data go back to factory state.</li>
-            <li>Manage or remove any imported script in the client's script manager, or delete its entry from <code>scripts.json</code>.</li>
-            <li>The game's chat and rooms are public spaces run by other people &mdash; share personal information there as in any public forum: only as much as you want anyone to have.</li>
+            <li>Delete <code>%APPDATA%\atomhax\</code> while AtomHax is closed to wipe all preferences, scripts, backups, and cached site data.</li>
+            <li>Toggle or remove imported scripts anytime in the Launcher or the ClickGUI Scripts tab.</li>
+            <li>Turn off Auto-Update or Discord Rich Presence in Launcher Settings.</li>
           </ul>
         </section>
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#060a12">
-  <meta name="description" content="AtomHax is a native client for HaxBall with uncapped frames, a moddable HUD, local script support and a redesigned interface.">
+  <meta name="description" content="AtomHax is a desktop client for HaxBall with a built-in launcher, uncapped real FPS, Reflex Warp, a moddable HUD, and sandboxed scripts.">
   <title>AtomHax</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -78,33 +78,33 @@
     <section class="hero" id="hero">
       <div class="hero-copy">
         <div class="tag-badge">
-          <span class="badge-chrome">Current Version: </span>
-          <span>0.5.8 (Beta)</span>
+          <span class="badge-chrome">Version</span>
+          <span>0.5.9 (Beta)</span>
         </div>
-        <h1 class="hero-title">The best way to play.</h1>
-        <p class="hero-sub">Performance Optimizations, Scripting, and Modern Menus.</p>
+        <h1 class="hero-title">A faster way to play HaxBall.</h1>
+        <p class="hero-sub">Real uncapped FPS, Reflex Warp, a built-in launcher, and a clean HUD.</p>
         <div class="hero-actions">
-          <a class="btn-chrome download-btn" href="https://github.com/2Gbps/AtomHax/releases/download/v0.5.8/AtomHax-0.5.8-x64.exe">
-            Install it Now!
+          <a class="btn-chrome download-btn" href="https://github.com/2Gbps/AtomHax/releases/download/v0.5.9/AtomHax-0.5.9-x64.exe">
+            Download AtomHax
           </a>
           <a class="btn-secondary" href="#features">
-            Explore all the Features
+            See what's inside
           </a>
         </div>
       </div>
 
       <div class="stats-band">
         <div class="stat">
-          <span class="stat-label">Guaranteed over any other client</span>
-          <span class="stat-value">+100<small>FPS</small></span>
+          <span class="stat-label">Measured from real frames, never faked</span>
+          <span class="stat-value">Real<small>FPS</small></span>
         </div>
         <div class="stat">
-          <span class="stat-label">Unlimited possibilities with</span>
-          <span class="stat-value"><span class="text-chrome">Scripting</span><small>(Beta)</small></span>
+          <span class="stat-label">ClickGUI modules + sandboxed files</span>
+          <span class="stat-value"><span class="text-chrome">Scripts</span><small>v2.0</small></span>
         </div>
         <div class="stat">
-          <span class="stat-label">Ships as one</span>
-          <span class="stat-value">87<small>MB portable file</small></span>
+          <span class="stat-label">Single portable Windows file</span>
+          <span class="stat-value">87<small>MB</small></span>
         </div>
       </div>
     </section>
@@ -112,30 +112,30 @@
     <!-- Features Section -->
     <section class="features-section" id="features">
       <div class="features-layout">
-        <div class="section-label">What Makes it the Best?</div>
-        <h2 class="section-title">It's Built for Performance</h2>
-        <p class="section-desc">Everything that slows you or the game down has been removed or replaced.</p>
+        <div class="section-label">What's in the client</div>
+        <h2 class="section-title">Fast, plain, and customizable</h2>
+        <p class="section-desc">Everything that gets in the way of a smooth match is stripped out or replaced.</p>
 
         <div class="features-grid">
           <div class="feature-card">
             <div class="feature-header">
-              <h3 class="feature-title">FPS &amp; Instant UI</h3>
+              <h3 class="feature-title">Real FPS &amp; Reflex Warp</h3>
             </div>
-            <p class="feature-text">Instant launch with a native loading screen, uncapped frames with configurable budgets (360 fps default, unlimited on demand), 50&ndash;100% render scaling, and a pre-rendered, zero-stutter ClickGUI.</p>
+            <p class="feature-text">Uncaps the browser frame limit and counts real rendered frames with no fake multipliers. Includes NVIDIA Reflex Warp for low-latency swapchain pacing and sub-frame canvas warp, plus 50 to 100% render scaling.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-header">
+              <h3 class="feature-title">Built-In Launcher</h3>
+            </div>
+            <p class="feature-text">Opens right away with a HaxBall pitch backdrop, GitHub Releases auto-updates, release notes, and pre-boot settings for RAM limit, GPU backend, FPS cap, and Reflex Warp. The game window opens once loading finishes.</p>
           </div>
 
           <div class="feature-card">
             <div class="feature-header">
               <h3 class="feature-title">Sandboxed Script Modules</h3>
             </div>
-            <p class="feature-text">Import <code>.js</code> scripts that integrate directly into the ClickGUI as native modules with switches, sliders, selects, text inputs, and buttons. Scripts run in a hardened game sandbox with game-only code injection and isolated per-script file storage.</p>
-          </div>
-
-          <div class="feature-card">
-            <div class="feature-header">
-              <h3 class="feature-title">QOL</h3>
-            </div>
-            <p class="feature-text">A drag-and-drop HUD editor with edge snapping, chat text expansions, replay autosave, auth key management, and one-click settings backup.</p>
+            <p class="feature-text">Import <code>.js</code> scripts that show up as cards inside the ClickGUI with switches, sliders, selectors, text fields, and buttons. Code injection stays inside the game frame, and scripts can only touch their own sandboxed files.</p>
           </div>
         </div>
       </div>
@@ -144,8 +144,8 @@
     <!-- Real Live Interactive Client Engine -->
     <section class="practice-section" id="practice">
       <div class="practice-layout">
-        <div class="section-label">A quick demo to visualize the client before you ever install anything.</div>
-        <p class="section-desc">Experience the native client interface directly below. Enter your nickname, browse rooms with favorite pinning, use the sliding sidebar, and configure shortcuts &mdash; with scripting and performance optimizations reserved for the desktop release.</p>
+        <div class="section-label">Try the interface in your browser before downloading.</div>
+        <p class="section-desc">Pick a nickname, pin favorite rooms, open the left sidebar, and test chat shortcuts below. Launcher updates, Reflex Warp, and local scripts are part of the Windows desktop build.</p>
 
         <div class="client-window-frame" id="client-simulator-mount">
           <!-- Mounts interactive client shell from client-simulator.js -->
@@ -158,14 +158,14 @@
       <div class="download-box">
         <div class="section-label">Latest Release</div>
         <h2 class="section-title">Download AtomHax</h2>
-        <p class="section-desc">One 87 MB portable executable. No installer, no background services, no account required &mdash; settings, cache and scripts stay in a local profile you can delete at any time.</p>
+        <p class="section-desc">One 87 MB portable .exe. No installer, no background services, and no account needed. Your settings, cache, and scripts live in one local folder you can delete whenever you want.</p>
         <div class="download-cta-group">
-          <a class="btn-chrome download-btn" href="https://github.com/2Gbps/AtomHax/releases/download/v0.5.8/AtomHax-0.5.8-x64.exe">
-            Download for Windows (v0.5.8)
+          <a class="btn-chrome download-btn" href="https://github.com/2Gbps/AtomHax/releases/download/v0.5.9/AtomHax-0.5.9-x64.exe">
+            Download for Windows (v0.5.9)
           </a>
         </div>
         <p class="download-meta">
-          Compatible with Windows 10 & 11 (x64)
+          Windows 10 and 11 (64-bit)
         </p>
       </div>
     </section>

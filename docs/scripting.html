@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#060a12">
-  <meta name="description" content="Technical reference for AtomHax: client extensibility, match telemetry, event subscriptions, and integration patterns.">
-  <title>AtomHax &mdash; Client Extensibility & API Reference</title>
+  <meta name="description" content="AtomHax scripting API reference: ClickGUI modules, game-only code injection, sandboxed script files, match state, events, and room actions.">
+  <title>AtomHax &mdash; Scripting API Reference</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,11 +39,11 @@
   <main class="docs-page-container">
     <header class="docs-hero">
       <div class="tag-badge">
-        <span class="badge-chrome">Client Extensibility</span>
-        <span>AtomHax Scripting API v2.0</span>
+        <span class="badge-chrome">Scripting API</span>
+        <span>AtomHax v0.5.9 · API v2.0</span>
       </div>
-      <h1 class="docs-hero-title">Client Scripting &amp; Extensibility API</h1>
-      <p class="docs-hero-sub">Build native ClickGUI modules with persistent settings, run game-only code injection from imported scripts, read/write/move sandboxed script data files safely, draw directly onto the pitch canvas, and react to live match telemetry.</p>
+      <h1 class="docs-hero-title">Client Scripting API</h1>
+      <p class="docs-hero-sub">Add module cards and settings to the ClickGUI, run game-only code injection from imported scripts, read and write sandboxed script files, draw on the pitch canvas, and listen to live room events.</p>
     </header>
 
     <div class="docs-layout">
@@ -70,25 +70,25 @@
       <article class="docs-content">
         <!-- 1. Overview -->
         <section class="docs-section" id="overview">
-          <div class="docs-section-badge">Architecture &middot; Core</div>
+          <div class="docs-section-badge">Basics</div>
           <h2 class="docs-h2">Overview</h2>
           <p class="docs-text">
-            AtomHax includes a native client extensibility pipeline that executes standard JavaScript files directly inside the client runtime. Scripts run locally in your dedicated session with zero external latency and direct access to game telemetry and client lifecycle events.
+            AtomHax runs imported <code>.js</code> files locally inside your client session. Scripts can read match state, hook into room events, register their own cards and settings inside the ClickGUI, and store data files in a per-script sandbox.
           </p>
           <p class="docs-text">
-            The client extension ecosystem is engineered for tournament referees, league statistics tracking, custom head-up displays (HUD), macro assistants, and Discord Rich Presence broadcasters without altering game physics or server trust boundaries.
+            Everything runs on the client side using standard browser APIs and the AtomHax bridge (<code>window.AtomHax</code>, also aliased as <code>window.__hb</code>). Nothing changes game physics or server rules.
           </p>
           <div class="docs-callout note">
-            <strong>Local Execution Sandbox:</strong> Extensions execute client-side with native permissions in your client environment. Scripts operate on standard Web APIs and the secure Electron preload bridge.
+            <strong>Sandbox rules:</strong> Imported scripts default to the isolated game frame (no Node.js, no OS access). Code injection via <code>AtomHax.inject()</code> only runs inside the game frame, and <code>AtomHax.fs()</code> only touches safe data files created by that script.
           </div>
         </section>
 
         <!-- 2. Script Anatomy -->
         <section class="docs-section" id="anatomy">
-          <div class="docs-section-badge">Specification &middot; File Format</div>
-          <h2 class="docs-h2">Script Anatomy &amp; Metadata</h2>
+          <div class="docs-section-badge">File Format</div>
+          <h2 class="docs-h2">Script Header &amp; Metadata</h2>
           <p class="docs-text">
-            Every extension is a clean <code>.js</code> file containing an optional userscript header block. The AtomHax Script Manager inspects this header to display the extension name, version, and execution target inside the client sidebar.
+            A script is a plain <code>.js</code> file with an optional userscript header at the top. AtomHax reads this header to show the name, version, description, and icon in the Launcher and the ClickGUI Scripts tab.
           </p>
           <div class="docs-codeblock">
             <div class="docs-cb-head">
@@ -155,10 +155,10 @@
 
         <!-- 3. Execution Contexts -->
         <section class="docs-section" id="contexts">
-          <div class="docs-section-badge">Runtime &middot; Environment</div>
-          <h2 class="docs-h2">Execution Contexts</h2>
+          <div class="docs-section-badge">Runtime</div>
+          <h2 class="docs-h2">Where Scripts Run</h2>
           <p class="docs-text">
-            AtomHax provides two distinct runtime environments depending on what the extension manages:
+            Scripts can run in one of two places depending on the <code>@noframes</code> header:
           </p>
           <div class="docs-table-wrap">
             <table class="docs-table">
@@ -190,10 +190,10 @@
 
         <!-- 3.5. ClickGUI Modules API -->
         <section class="docs-section" id="gui-modules">
-          <div class="docs-section-badge">Modules &middot; Native ClickGUI</div>
+          <div class="docs-section-badge">ClickGUI Modules</div>
           <h2 class="docs-h2">ClickGUI Modules &middot; <code>AtomHax.modules.register()</code></h2>
           <p class="docs-text">
-            Scripts are no longer isolated from the client UI. Any script &mdash; whether running inside the gameframe or top-level shell &mdash; can register itself as a first-class <strong>Module Card</strong> directly inside the ClickGUI <strong>Mods</strong> grid. Enabled states and every setting value are persisted automatically across restarts and synced in real time with zero page reload.
+            Any imported script can register a card right inside the ClickGUI <strong>Mods</strong> grid alongside built-in HUD mods. Toggle states and settings save automatically across restarts and update live without reloading the game.
           </p>
           <div class="docs-codeblock">
             <div class="docs-cb-head">
@@ -274,15 +274,15 @@
 
         <!-- 3.6. Game-Only Code Injection & Sandboxed File System -->
         <section class="docs-section" id="code-injection">
-          <div class="docs-section-badge">Security &middot; Hardened Sandbox</div>
+          <div class="docs-section-badge">Sandbox &amp; Files</div>
           <h2 class="docs-h2">Game Code Injection &amp; Sandboxed Files</h2>
           <p class="docs-text">
-            Imported <code>.js</code> scripts can inject dynamic code strictly into the isolated HaxBall <strong>gameframe</strong> via <code>AtomHax.inject(code)</code> (zero Node.js, zero Electron IPC, zero host OS access), and can store, read, move, and delete their own data files inside a strictly isolated per-script sandbox via <code>AtomHax.fs(namespace)</code>.
+            Imported <code>.js</code> scripts can run extra game code inside the HaxBall <strong>gameframe</strong> with <code>AtomHax.inject(code)</code>, and store, read, move, or delete their own data files with <code>AtomHax.fs(namespace)</code>.
           </p>
           <div class="docs-callout note">
-            <strong>Security Sandbox Guarantees:</strong>
-            <code>AtomHax.inject()</code> is strictly locked to the gameframe and can never execute inside the Electron shell.
-            <code>AtomHax.fs(namespace)</code> enforces an ownership manifest, path-traversal and symlink blocking, a strict safe data extension allowlist (<code>.json</code>, <code>.txt</code>, <code>.csv</code>, <code>.log</code>, <code>.cfg</code>, <code>.ini</code>, <code>.md</code>, <code>.xml</code>, <code>.yaml</code>, <code>.yml</code>, <code>.dat</code>, <code>.hbr</code>, <code>.hbr2</code>), and quotas (2&nbsp;MB/file, 10&nbsp;MB &amp; 50 files per script). Executables and files outside a script's own sandbox can never be touched.
+            <strong>Sandbox limits:</strong>
+            <code>AtomHax.inject()</code> only runs inside the game frame and never touches the Electron shell or OS.
+            <code>AtomHax.fs(namespace)</code> checks an ownership manifest on every call, blocks path traversal and symlinks, allows only safe data extensions (<code>.json</code>, <code>.txt</code>, <code>.csv</code>, <code>.log</code>, <code>.cfg</code>, <code>.ini</code>, <code>.md</code>, <code>.xml</code>, <code>.yaml</code>, <code>.yml</code>, <code>.dat</code>, <code>.hbr</code>, <code>.hbr2</code>), and enforces limits of 2&nbsp;MB per file, 10&nbsp;MB total, and 50 files per script. Scripts cannot read or change files outside their own folder.
           </div>
           <div class="docs-codeblock">
             <div class="docs-cb-head">
@@ -351,10 +351,10 @@
 
         <!-- 3.7. Canvas, HUD, UI & Storage -->
         <section class="docs-section" id="canvas-hud">
-          <div class="docs-section-badge">Visuals &middot; Overlays &amp; Storage</div>
+          <div class="docs-section-badge">Overlays &amp; Helpers</div>
           <h2 class="docs-h2">Canvas Drawing, Glass HUDs, Toasts &amp; Storage</h2>
           <p class="docs-text">
-            The v2.0 bridge ships with zero-overhead visual primitives: the canvas overlay and <code>'tick'</code> loop remain completely dormant until a script subscribes, keeping native gameplay frame times untouched.
+            The overlay canvas and <code>'tick'</code> loop stay off until a script subscribes, so unused features add no frame cost. You can also read live Reflex Warp latency stats on <code>window.__ahxReflex</code> (<code>mode</code>, <code>frameTimeMs</code>, <code>inputLatencyMs</code>, <code>warpX</code>, <code>warpY</code>).
           </p>
           <div class="docs-table-wrap">
             <table class="docs-table">
@@ -408,10 +408,10 @@
 
         <!-- 4. Desktop Client API -->
         <section class="docs-section" id="electron-api">
-          <div class="docs-section-badge">Client API &middot; Preload Bridge</div>
+          <div class="docs-section-badge">Preload Bridge</div>
           <h2 class="docs-h2">Desktop Client API &middot; <code>window.electronAPI</code></h2>
           <p class="docs-text">
-            The desktop client exposes a secure IPC bridge on <code>window.electronAPI</code>. This bridge allows extensions to inspect and persist preferences, trigger Discord RPC updates, generate cryptographic player identifiers, and manage extension files.
+            In the top-level shell, <code>window.electronAPI</code> exposes IPC methods for reading and saving preferences, updating Discord Rich Presence, managing auth keys, and calling the game-only injector or sandboxed file API.
           </p>
           <div class="docs-table-wrap">
             <table class="docs-table">
@@ -485,10 +485,10 @@
 
         <!-- 5. Match Telemetry State -->
         <section class="docs-section" id="telemetry-state">
-          <div class="docs-section-badge">Telemetry &middot; Read-Only State</div>
-          <h2 class="docs-h2">Match Telemetry State &middot; <code>window.__hb.state()</code></h2>
+          <div class="docs-section-badge">Match State</div>
+          <h2 class="docs-h2">Match State &middot; <code>window.__hb.state()</code></h2>
           <p class="docs-text">
-            Inside the gameframe, <code>window.__hb.state()</code> provides a zero-overhead, read-only snapshot of current match telemetry. Polling this method is completely non-intrusive and safe for high-frequency render loops.
+            Inside the game frame, <code>window.__hb.state()</code> (or <code>window.AtomHax.state()</code>) returns a read-only snapshot of the current room, players, score, and ball. It is cheap enough to call every frame.
           </p>
           <div class="docs-codeblock">
             <div class="docs-cb-head">
@@ -574,10 +574,10 @@
 
         <!-- 6. Event Subscriptions -->
         <section class="docs-section" id="events">
-          <div class="docs-section-badge">Events &middot; Reactive API</div>
-          <h2 class="docs-h2">Event Subscriptions &middot; <code>window.__hb.on()</code></h2>
+          <div class="docs-section-badge">Events</div>
+          <h2 class="docs-h2">Room Events &middot; <code>window.__hb.on()</code></h2>
           <p class="docs-text">
-            Subscribe to real-time room events without polling the DOM. Handlers are invoked immediately when the underlying engine processes incoming network packets.
+            Listen for room events directly instead of watching the DOM. Callbacks run as soon as the game handles the event.
           </p>
           <div class="docs-table-wrap">
             <table class="docs-table">
@@ -670,10 +670,10 @@ window.__hb.<span class="c-fn">on</span>(<span class="c-str">'join'</span>, ({ n
 
         <!-- 7. Room Administration -->
         <section class="docs-section" id="administration">
-          <div class="docs-section-badge">Admin &middot; Quality of Life</div>
-          <h2 class="docs-h2">Room Administration &amp; Actions</h2>
+          <div class="docs-section-badge">Room Controls</div>
+          <h2 class="docs-h2">Room Actions &amp; Admin Helpers</h2>
           <p class="docs-text">
-            For room owners, tournament organizers, and community hosts, <code>window.__hb</code> provides safe, programmatic wrappers around standard room management actions:
+            When you host or hold admin in a room, <code>window.__hb</code> wraps the standard chat, team, and room-control buttons:
           </p>
           <div class="docs-table-wrap">
             <table class="docs-table">
@@ -742,12 +742,12 @@ window.__hb.<span class="c-fn">on</span>(<span class="c-str">'join'</span>, ({ n
 
         <!-- 8. Production Examples -->
         <section class="docs-section" id="examples">
-          <div class="docs-section-badge">Reference &middot; Production Ready</div>
-          <h2 class="docs-h2">Production Implementation Examples</h2>
+          <div class="docs-section-badge">Examples</div>
+          <h2 class="docs-h2">Working Script Examples</h2>
 
-          <h3 class="docs-h3">Example 0: Complete ClickGUI Module + Draggable Glass HUD</h3>
+          <h3 class="docs-h3">Example 0: ClickGUI Module + Draggable Glass HUD</h3>
           <p class="docs-text">
-            Registers a native ClickGUI module card with live switches, sliders, and text fields, pairs it with a draggable dark-glass HUD badge, and announces goals via native AtomHax toasts:
+            Adds a card to the ClickGUI with switches and a text field, mounts a draggable glass HUD box, and pops native toast alerts on goals:
           </p>
           <div class="docs-codeblock">
             <div class="docs-cb-head">
@@ -1120,7 +1120,7 @@ window.__hb.<span class="c-fn">on</span>(<span class="c-str">'join'</span>, ({ n
       <span class="c-kw">const</span> msg = <span class="c-str">`Playing ${s.roomName || 'Match'} | Red ${s.scoreRed} - ${s.scoreBlue} Blue`</span>;
       api.<span class="c-fn">updateDiscordRPC</span>(msg);
     } <span class="c-kw">else</span> {
-      api.<span class="c-fn">updateDiscordRPC</span>(<span class="c-str">'In Lobby &bull; AtomHax v0.5.8'</span>);
+      api.<span class="c-fn">updateDiscordRPC</span>(<span class="c-str">'In Lobby &bull; AtomHax v0.5.9'</span>);
     }
   }, <span class="c-num">3000</span>);
 })();</pre>
@@ -1129,19 +1129,19 @@ window.__hb.<span class="c-fn">on</span>(<span class="c-str">'join'</span>, ({ n
 
         <!-- 9. Lifecycle & Safety -->
         <section class="docs-section" id="best-practices">
-          <div class="docs-section-badge">Standards &middot; Best Practices</div>
-          <h2 class="docs-h2">Lifecycle, Timing &amp; Safety Guidelines</h2>
+          <div class="docs-section-badge">Tips</div>
+          <h2 class="docs-h2">Writing Reliable Scripts</h2>
           <p class="docs-text">
-            When developing extensions for the AtomHax client, follow these engineering standards to maintain high stability and smooth performance:
+            Keep these three habits in mind so your scripts stay clean across room switches:
           </p>
           <div class="docs-callout">
-            <strong>1. Guard Against Duplicate Injections:</strong> Scripts re-evaluate when moving between rooms or replays. Protect global event listeners by checking an initialization flag like <code>if (window.__myScriptActive) return;</code> at the top of your file.
+            <strong>1. Guard against double loads:</strong> Scripts run again when the game frame reloads between rooms or replays. Put an init flag like <code>if (window.__myScriptActive) return;</code> at the top of your file.
           </div>
           <div class="docs-callout note">
-            <strong>2. Do Not Block Native Typing:</strong> When capturing keyboard shortcuts, ensure the user is not actively typing inside chat or room input fields by checking <code>document.activeElement.tagName === 'INPUT'</code>.
+            <strong>2. Ignore keys while typing:</strong> Before handling custom keybinds, check <code>document.activeElement.tagName === 'INPUT'</code> so you do not swallow chat typing.
           </div>
           <div class="docs-callout caution">
-            <strong>3. Observe DOM Rebuilds:</strong> HaxBall reconstructs portions of its DOM when transitioning between views. Use a <code>MutationObserver</code> or recurring interval when binding custom DOM elements to avoid losing UI nodes.
+            <strong>3. Handle view swaps:</strong> HaxBall tears down and rebuilds parts of its DOM when moving between lobby and match views. Use <code>AtomHax.dom.waitFor()</code> or a <code>MutationObserver</code> when attaching elements to game containers.
           </div>
         </section>
       </article>
